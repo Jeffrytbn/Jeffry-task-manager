@@ -1,0 +1,101 @@
+<!-- ── Page Header ─────────────────────────────────────────────────────── -->
+<div class="form-page animate-fade-in">
+  <div class="form-header">
+    <a routerLink="/tasks" class="back-link">← Back to Tasks</a>
+    <h1 class="form-title">{{ isEditMode ? 'Edit Task' : 'Create New Task' }}</h1>
+    <p class="form-subtitle">
+      {{ isEditMode ? 'Update the task details below' : 'Fill in the details to create a new task' }}
+    </p>
+  </div>
+
+  <!-- ── Loading state (edit mode) ──────────────────────────────────── -->
+  <div *ngIf="isLoading" class="loading-form card">
+    <div class="skeleton" style="height:18px; width:30%;"></div>
+    <div class="skeleton" style="height:42px; width:100%; margin-top:12px;"></div>
+    <div class="skeleton" style="height:18px; width:30%; margin-top:24px;"></div>
+    <div class="skeleton" style="height:100px; width:100%; margin-top:12px;"></div>
+  </div>
+
+  <!-- ── Form ───────────────────────────────────────────────────────── -->
+  <form *ngIf="!isLoading" [formGroup]="form" (ngSubmit)="onSubmit()" class="task-form card">
+
+    <!-- Success message -->
+    <div *ngIf="successMessage" class="alert alert-success animate-fade-in">
+      <span>✓</span> {{ successMessage }}
+    </div>
+
+    <!-- Error message -->
+    <div *ngIf="errorMessage" class="alert alert-error animate-fade-in">
+      <span>⚠</span> {{ errorMessage }}
+    </div>
+
+    <!-- Title -->
+    <div class="form-group">
+      <label for="title" class="form-label">Title <span class="required">*</span></label>
+      <input
+        id="title"
+        type="text"
+        formControlName="title"
+        class="form-input"
+        [class.is-invalid]="isFieldInvalid('title')"
+        placeholder="Enter task title..."
+      />
+      <div *ngIf="isFieldInvalid('title')" class="form-error">
+        <span *ngIf="f['title'].errors?.['required']">Title is required.</span>
+        <span *ngIf="f['title'].errors?.['minlength']">Title must be at least 3 characters.</span>
+        <span *ngIf="f['title'].errors?.['maxlength']">Title must be at most 255 characters.</span>
+      </div>
+    </div>
+
+    <!-- Description -->
+    <div class="form-group">
+      <label for="description" class="form-label">Description</label>
+      <textarea
+        id="description"
+        formControlName="description"
+        class="form-textarea"
+        placeholder="Enter task description (optional)..."
+        rows="4"
+      ></textarea>
+    </div>
+
+    <!-- Status -->
+    <div class="form-group">
+      <label for="status" class="form-label">Status</label>
+      <div class="status-radio-group">
+        <label
+          *ngFor="let opt of statusOptions"
+          class="status-radio"
+          [class.selected]="form.get('status')?.value === opt.value"
+        >
+          <input
+            type="radio"
+            formControlName="status"
+            [value]="opt.value"
+            class="sr-only"
+          />
+          <span class="status-radio-dot"
+                [ngClass]="{
+                  'dot-pending': opt.value === 'pending',
+                  'dot-in_progress': opt.value === 'in_progress',
+                  'dot-done': opt.value === 'done'
+                }"></span>
+          {{ opt.label }}
+        </label>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="form-actions">
+      <a routerLink="/tasks" class="btn btn-ghost">Cancel</a>
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="isSubmitting"
+      >
+        <span *ngIf="isSubmitting" class="spinner" style="width:16px;height:16px;border-width:2px;"></span>
+        {{ isSubmitting ? 'Saving...' : (isEditMode ? 'Update Task' : 'Create Task') }}
+      </button>
+    </div>
+  </form>
+</div>

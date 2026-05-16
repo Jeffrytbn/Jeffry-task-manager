@@ -1,0 +1,276 @@
+<!-- ══════════════════════════════════════════════════════════════════════
+     LAYAR 1 — Halaman Daftar Tugas
+     ══════════════════════════════════════════════════════════════════════ -->
+
+<!-- Page Header -->
+<div class="page-header animate-fade-in">
+  <h1 class="page-title">Daftar Tugas</h1>
+</div>
+
+<!-- Filter Bar + Add Button -->
+<div class="filter-bar animate-fade-in">
+  <div class="filter-chips">
+    <button
+      class="chip"
+      [class.chip-active]="selectedFilter === 'all'"
+      (click)="onFilterChange('all')"
+      id="filter-all">
+      Semua
+      <span class="chip-count">{{ getTaskCount('all') }}</span>
+    </button>
+    <button
+      class="chip"
+      [class.chip-active]="selectedFilter === 'pending'"
+      (click)="onFilterChange('pending')"
+      id="filter-pending">
+      Pending
+      <span class="chip-count">{{ getTaskCount('pending') }}</span>
+    </button>
+    <button
+      class="chip"
+      [class.chip-active]="selectedFilter === 'in_progress'"
+      (click)="onFilterChange('in_progress')"
+      id="filter-in-progress">
+      In Progress
+      <span class="chip-count">{{ getTaskCount('in_progress') }}</span>
+    </button>
+    <button
+      class="chip"
+      [class.chip-active]="selectedFilter === 'done'"
+      (click)="onFilterChange('done')"
+      id="filter-done">
+      Done
+      <span class="chip-count">{{ getTaskCount('done') }}</span>
+    </button>
+  </div>
+
+  <button class="btn btn-primary btn-add" (click)="openAddModal()" id="btn-add-task">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="12" y1="5" x2="12" y2="19"/>
+      <line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+    Tambah Task
+  </button>
+</div>
+
+<!-- ── Loading State ──────────────────────────────────────────────────── -->
+<div *ngIf="isLoading" class="task-list-skeleton">
+  <div class="skeleton-row" *ngFor="let i of [1,2,3,4]">
+    <div class="skeleton-row-inner">
+      <div class="skeleton" style="height:16px; width:45%;"></div>
+      <div class="skeleton" style="height:22px; width:70px; border-radius:9999px;"></div>
+    </div>
+    <div class="skeleton-row-inner" style="margin-top:10px;">
+      <div class="skeleton" style="height:12px; width:30%;"></div>
+      <div class="skeleton" style="height:28px; width:110px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Empty State ────────────────────────────────────────────────────── -->
+<div *ngIf="!isLoading && filteredTasks.length === 0" class="empty-state animate-fade-in">
+  <div class="empty-illustration">
+    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#D1D5DB"
+         stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+      <polyline points="14 2 14 8 20 8"/>
+      <line x1="9" y1="15" x2="15" y2="15"/>
+    </svg>
+  </div>
+  <h3 class="empty-title" *ngIf="selectedFilter === 'all'">Belum ada tugas</h3>
+  <h3 class="empty-title" *ngIf="selectedFilter !== 'all'">
+    Tidak ada tugas {{ getStatusLabel(selectedFilter) }}
+  </h3>
+  <p class="empty-text" *ngIf="selectedFilter === 'all'">
+    Klik tombol "Tambah Task" untuk membuat tugas pertama Anda.
+  </p>
+  <p class="empty-text" *ngIf="selectedFilter !== 'all'">
+    Coba ubah filter untuk melihat tugas lainnya.
+  </p>
+</div>
+
+<!-- ── Task List (Card List) ──────────────────────────────────────────── -->
+<div *ngIf="!isLoading && filteredTasks.length > 0" class="task-list">
+  <div *ngFor="let task of filteredTasks; let i = index"
+       class="task-item card animate-fade-in"
+       [style.animation-delay]="(i * 50) + 'ms'"
+       [attr.id]="'task-item-' + task.id">
+
+    <div class="task-item-content">
+      <div class="task-item-left">
+        <h3 class="task-item-title">{{ task.title }}</h3>
+        <p class="task-item-desc" *ngIf="task.description">{{ task.description }}</p>
+      </div>
+
+      <span class="badge"
+            [ngClass]="{
+              'badge-pending': task.status === 'pending',
+              'badge-in_progress': task.status === 'in_progress',
+              'badge-done': task.status === 'done'
+            }">
+        {{ getStatusLabel(task.status) }}
+      </span>
+
+      <div class="task-item-actions">
+        <button class="btn btn-ghost btn-sm" (click)="openEditModal(task)"
+                [attr.id]="'btn-edit-' + task.id">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+          Edit
+        </button>
+        <button class="btn btn-danger-outline btn-sm" (click)="confirmDelete(task)"
+                [attr.id]="'btn-delete-' + task.id">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+          </svg>
+          Hapus
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     LAYAR 2 — Modal Tambah / Edit Task
+     ══════════════════════════════════════════════════════════════════════ -->
+<div *ngIf="showFormModal" class="modal-overlay" (click)="closeFormModal()" id="modal-form-overlay">
+  <div class="modal-dialog animate-fade-in" (click)="$event.stopPropagation()" id="modal-form-dialog">
+    <!-- Modal Header -->
+    <div class="modal-header">
+      <h2 class="modal-title">{{ isEditMode ? 'Edit Task' : 'Tambah Task' }}</h2>
+      <button class="modal-close" (click)="closeFormModal()" id="btn-form-close">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Modal Body -->
+    <form [formGroup]="taskForm" (ngSubmit)="onSubmitForm()" class="modal-body">
+      <!-- Title -->
+      <div class="form-group">
+        <label for="input-title" class="form-label">
+          Title <span class="required">*</span>
+        </label>
+        <input
+          id="input-title"
+          type="text"
+          formControlName="title"
+          class="form-input"
+          [class.is-invalid]="isFieldInvalid('title')"
+          placeholder="Masukkan judul task..."
+        />
+        <div *ngIf="isFieldInvalid('title')" class="form-error">
+          Judul tidak boleh kosong
+        </div>
+      </div>
+
+      <!-- Description -->
+      <div class="form-group">
+        <label for="input-description" class="form-label">Description</label>
+        <textarea
+          id="input-description"
+          formControlName="description"
+          class="form-textarea"
+          placeholder="Masukkan deskripsi (opsional)..."
+          rows="3"
+        ></textarea>
+      </div>
+
+      <!-- Status Dropdown -->
+      <div class="form-group">
+        <label for="input-status" class="form-label">Status</label>
+        <select id="input-status" formControlName="status" class="form-select">
+          <option *ngFor="let opt of statusOptions" [value]="opt.value">
+            {{ opt.label }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" (click)="closeFormModal()" id="btn-form-cancel">
+          Batal
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="isSubmitting" id="btn-form-submit">
+          <span *ngIf="isSubmitting" class="spinner"></span>
+          {{ isSubmitting ? 'Menyimpan...' : 'Simpan' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     LAYAR 3 — Dialog Konfirmasi Hapus
+     ══════════════════════════════════════════════════════════════════════ -->
+<div *ngIf="showDeleteModal" class="modal-overlay" (click)="cancelDelete()" id="modal-delete-overlay">
+  <div class="modal-dialog modal-dialog-sm animate-fade-in" (click)="$event.stopPropagation()"
+       id="modal-delete-dialog">
+    <div class="delete-dialog-body">
+      <div class="delete-icon-wrapper">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"/>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+          <line x1="10" y1="11" x2="10" y2="17"/>
+          <line x1="14" y1="11" x2="14" y2="17"/>
+        </svg>
+      </div>
+      <h3 class="delete-title">Hapus Task?</h3>
+      <p class="delete-text">
+        Task <strong>"{{ taskToDelete?.title }}"</strong> akan dihapus secara permanen.
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" (click)="cancelDelete()" [disabled]="isDeleting" id="btn-delete-cancel">
+        Batal
+      </button>
+      <button class="btn btn-danger" (click)="executeDelete()" [disabled]="isDeleting" id="btn-delete-confirm">
+        <span *ngIf="isDeleting" class="spinner"></span>
+        {{ isDeleting ? 'Menghapus...' : 'Hapus' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════
+     LAYAR 4 — Toast Notifications
+     ══════════════════════════════════════════════════════════════════════ -->
+<div class="toast-container">
+  <div *ngFor="let toast of toasts"
+       class="toast"
+       [class.toast-error]="toast.type === 'error'"
+       [class.toast-success]="toast.type === 'success'"
+       [class.removing]="toast.removing"
+       [attr.id]="'toast-' + toast.id">
+    <span class="toast-icon" *ngIf="toast.type === 'error'">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="15" y1="9" x2="9" y2="15"/>
+        <line x1="9" y1="9" x2="15" y2="15"/>
+      </svg>
+    </span>
+    <span class="toast-icon" *ngIf="toast.type === 'success'">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+        <polyline points="22 4 12 14.01 9 11.01"/>
+      </svg>
+    </span>
+    <span class="toast-message">{{ toast.message }}</span>
+    <button class="toast-close" (click)="dismissToast(toast.id)">×</button>
+  </div>
+</div>
